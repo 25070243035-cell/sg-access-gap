@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Who can't walk to care? – Singapore access gap map</title>
+</head>
+<body>
+  <aside id="panel" aria-label="Map controls">
+    <header>
+      <h1>Who can’t walk to care?</h1>
+      <p id="subtitle">Walking access to healthcare services, street network vs straight line.</p>
+    </header>
+
+    <section id="gap" aria-live="polite"></section>
+
+    <section>
+      <h2>Walking speed</h2>
+      <label class="opt"><input type="radio" name="speed" value="fast" checked> Adults, 4.8 km/h <span id="thrFast"></span></label>
+      <label class="opt"><input type="radio" name="speed" value="slow"> Older adults, 3.6 km/h <span id="thrSlow"></span></label>
+    </section>
+
+    <section>
+      <h2>Residents per hexagon</h2>
+      <label class="opt"><input type="radio" name="hex" value="9" checked> H3 resolution 9 (fine)</label>
+      <label class="opt"><input type="radio" name="hex" value="8"> H3 resolution 8 (coarse)</label>
+      <label class="opt"><input type="radio" name="hex" value="0"> Hide</label>
+      <label class="opt"><input type="checkbox" id="ext"> Show population as 3-D columns</label>
+    </section>
+
+    <section>
+      <h2>Layers</h2>
+      <label class="opt"><input type="checkbox" id="svc" checked> Services (click for details)</label>
+      <label class="opt"><input type="checkbox" id="iso"> Reachable by walking (network)</label>
+      <label class="opt"><input type="checkbox" id="buf"> Straight-line buffer, same distance</label>
+      <label class="opt server"><input type="checkbox" id="dem"> Elevation (GeoServer WMS)</label>
+    </section>
+
+    <section>
+      <h2>Buildings: how to ship them</h2>
+      <label class="opt"><input type="radio" name="bld" value="none" checked> None</label>
+      <label class="opt server"><input type="radio" name="bld" value="wms"> WMS tiles (PNG)</label>
+      <label class="opt server"><input type="radio" name="bld" value="wfs"> One WFS GeoJSON request</label>
+      <label class="opt"><input type="radio" name="bld" value="mvt"> Vector tiles (MVT)</label>
+      <p id="bldInfo" class="note"></p>
+    </section>
+
+    <section id="legend" aria-label="Legend"></section>
+    <p class="note" id="modeNote"></p>
+  </aside>
+  <div id="map" role="application" aria-label="Map"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

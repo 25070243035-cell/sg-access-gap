@@ -1,0 +1,43 @@
+# Q11 variant. Apply INSTEAD of k8s/postgis.yaml (delete the StatefulSet and its PVC first).
+# Headless Service: gives the StatefulSet pod a stable DNS name (postgis-0.postgis)
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgis
+spec:
+  clusterIP: None
+  selector: {app: postgis}
+  ports: [{name: pg, port: 5432}]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgis
+spec:
+  serviceName: postgis
+  replicas: 1
+  selector:
+    matchLabels: {app: postgis}
+  template:
+    metadata:
+      labels: {app: postgis}
+    spec:
+      volumes:
+        - {name: data, emptyDir: {}}      # Q11 experiment: data dies with the pod
+      containers:
+        - name: postgis
+          image: postgis/postgis:16-3.4
+          ports: [{containerPort: 5432}]
+          envFrom:
+            - secretRef: {name: postgis-secret}
+          env:
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}   # sub-dir: the volume root contains lost+found
+          readinessProbe:
+            exec: {command: ["sh", "-c", "pg_isready -U $POSTGRES_USER -d $POSTGRES_DB"]}
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests: {memory: 256Mi, cpu: 100m}
+            limits: {memory: 1Gi}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}

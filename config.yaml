@@ -1,0 +1,35 @@
+# ONE place that defines your study. Change here, not in the scripts.
+area:
+  name: "Toa Payoh, Bishan and Novena (Singapore)"
+  type: urban                      # urban -> 15 min / 1.2 km ; taluka/rural -> 30 min / 2.4 km
+  # Option 1 (recommended): URA planning-area polygons you already collected from data.gov.sg
+  boundary_file: data/area.geojson
+  boundary_field: PLN_AREA_N       # check the real field name in QGIS
+  boundary_values: ["TOA PAYOH", "BISHAN", "NOVENA"]
+  # Option 2 (fallback if boundary_file is missing): Nominatim place names
+  nominatim_queries: ["Toa Payoh, Singapore", "Bishan, Singapore", "Novena, Singapore"]
+  # Units for the ward-style aggregation in Q7 (URA subzones from data.gov.sg). Optional.
+  units_file: data/subzones.geojson
+  units_name_field: SUBZONE_N
+
+utm_epsg: 32648                    # Singapore 103.8E -> UTM zone 48N
+margin_m: 2000                     # network + services are downloaded for area + this margin
+
+service:
+  name: healthcare
+  # osmnx tag filter: keys with a list = any of these values; true = any value (OR between keys)
+  tags:
+    amenity: [hospital, clinic, doctors, pharmacy, dentist]
+    healthcare: true
+
+walk:
+  minutes: 15
+  speed_kmh: 4.8
+  slow_speed_kmh: 3.6
+
+population:
+  source: worldpop                 # worldpop | buildings  (buildings = footprint-area proxy, say so in ANSWERS)
+  raster: data/raw/pop_area.tif
+
+h3_resolutions: [8, 9]
+random_seed: 42

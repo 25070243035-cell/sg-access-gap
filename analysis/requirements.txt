@@ -1,0 +1,16 @@
+osmnx>=2.0
+geopandas>=1.0
+shapely>=2.0
+pandas
+numpy
+scipy
+networkx
+h3>=4.0
+rasterio
+pyproj
+sqlalchemy>=2.0
+psycopg2-binary
+geoalchemy2
+pyyaml
+python-dotenv
+requests

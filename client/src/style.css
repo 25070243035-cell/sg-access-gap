@@ -1,0 +1,30 @@
+:root{
+  --ink:#10283a; --muted:#566b78; --line:#d5dfe3; --panel:#fbfcfc;
+  --teal:#0e7c86; --gap:#c9372c; --amber:#d98e04; --ok:#1a8f5a;
+  --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:var(--font);color:var(--ink)}
+body{display:flex}
+#panel{width:340px;max-width:44vw;height:100%;overflow-y:auto;padding:18px 18px 28px;background:var(--panel);border-right:1px solid var(--line);z-index:2}
+#map{flex:1;height:100%}
+h1{font:700 1.45rem/1.15 Georgia,"Times New Roman",serif;margin:0 0 6px;letter-spacing:-.01em}
+h2{font-size:.82rem;font-weight:700;margin:20px 0 6px;color:var(--muted)}
+#subtitle,.note{font-size:.82rem;color:var(--muted);margin:0;line-height:1.4}
+.note{margin-top:8px}
+.opt{display:flex;gap:8px;align-items:center;font-size:.9rem;padding:3px 0;cursor:pointer}
+.opt span{color:var(--muted);font-size:.8rem;margin-left:auto}
+.opt.disabled{opacity:.45;cursor:not-allowed}
+input:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+/* the gap: two bars that say how far a straight-line map overstates access */
+#gap{margin-top:16px;padding:12px;border:1px solid var(--line);border-radius:6px;background:#fff}
+#gap .big{font:700 2rem/1 Georgia,serif;color:var(--gap)}
+#gap .row{display:grid;grid-template-columns:92px 1fr 44px;gap:8px;align-items:center;font-size:.8rem;margin-top:8px}
+#gap .bar{height:9px;background:#e9eff1;border-radius:2px;overflow:hidden}
+#gap .bar i{display:block;height:100%}
+#legend{margin-top:20px;font-size:.8rem}
+#legend .sw{display:inline-block;width:14px;height:14px;margin-right:8px;vertical-align:-2px;border:1px solid rgba(0,0,0,.15)}
+#legend div{margin:3px 0}
+.maplibregl-popup-content{font:.85rem/1.4 var(--font);padding:10px 12px}
+.maplibregl-popup-content b{display:block;margin-bottom:2px}
+@media (max-width:760px){ body{flex-direction:column-reverse} #panel{width:100%;max-width:none;height:46%} #map{height:54%} }
