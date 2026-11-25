@@ -1,6 +1,6 @@
-name: deploy-pages
+﻿name: deploy-pages
 on:
-  push: {branches: [main]}
+  push: {branches: [master]}
   workflow_dispatch: {}
 permissions:
   contents: read
@@ -39,3 +39,4 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
