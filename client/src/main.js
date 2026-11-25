@@ -12,7 +12,7 @@ const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 const STATIC = new URLSearchParams(location.search).get('mode') === 'static' || !LOCAL;
 const TILESERV = 'http://localhost:7800';
 const FEATSERV = 'http://localhost:9000';
-const GS = 'http://localhost:8080/geoserver';
+const GS = 'http://localhost:8081/geoserver';
 const WS = 'sg';
 const PM_URL = 'pmtiles://' + new URL('data/access.pmtiles', location.href).href;
 const $ = (s) => document.querySelector(s);
@@ -31,9 +31,13 @@ const map = new maplibregl.Map({
   hash: true,
   style: { version: 8,
     sources: { osm: { type: 'raster', tileSize: 256, maxzoom: 19,
-      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], attribution: '© OpenStreetMap contributors' } },
+      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], attribution: 'Â© OpenStreetMap contributors' } },
     layers: [{ id: 'osm', type: 'raster', source: 'osm' }] },
 });
+
+window.__map = map;
+window.__STATIC = STATIC;
+
 map.addControl(new maplibregl.NavigationControl(), 'top-right');
 map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
 if (stats?.bbox) map.fitBounds([[stats.bbox[0], stats.bbox[1]], [stats.bbox[2], stats.bbox[3]]], { padding: 40, animate: false });
@@ -43,9 +47,14 @@ async function vecRef(table, pmLayer) {
   if (STATIC) return { source: 'pm', 'source-layer': pmLayer };
   const id = 'ts_' + table;
   if (!map.getSource(id)) map.addSource(id, { type: 'vector', tiles: [`${TILESERV}/public.${table}/{z}/{x}/{y}.pbf`], maxzoom: 22 });
-  let layerName = table;                       // the MVT layer name is read from TileJSON, not guessed
-  try { layerName = (await (await fetch(`${TILESERV}/public.${table}.json`)).json()).vector_layers?.[0]?.id ?? table; } catch {}
-  return { source: id, 'source-layer': layerName };
+  let layerName = `public.${table}`;
+
+try {
+  const meta = await (await fetch(`${TILESERV}/public.${table}.json`)).json();
+  layerName = meta.vector_layers?.[0]?.id ?? meta.id ?? layerName;
+} catch {}
+
+return { source: id, 'source-layer': layerName };
 }
 const wmsTiles = (layer, style = '') => `${GS}/${WS}/wms?service=WMS&version=1.1.1&request=GetMap&layers=${WS}:${layer}&styles=${style}&format=image/png&transparent=true&srs=EPSG:3857&width=256&height=256&bbox={bbox-epsg-3857}`;
 const vis = (id, on) => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
@@ -78,12 +87,11 @@ map.on('load', async () => {
   map.addLayer({ id: 'buf', type: 'line', ...bufRef, layout: { visibility: 'none' }, paint: { 'line-color': '#c9372c', 'line-width': 2, 'line-dasharray': [3, 2] } });
 
   /* buildings (three delivery methods) */
-  const bRef = await vecRef('buildings', 'buildings');
-  map.addLayer({ id: 'bld-mvt', type: 'fill', ...bRef, layout: { visibility: 'none' }, paint: { 'fill-color': '#8b9aa5', 'fill-opacity': 0.55, 'fill-outline-color': '#5c6b76' } });
+  // Buildings MVT disabled: public.buildings is not yet available in PostGIS.
   if (!STATIC) {
     map.addSource('bld-wms', { type: 'raster', tileSize: 256, tiles: [wmsTiles('buildings')] });
     map.addLayer({ id: 'bld-wms', type: 'raster', source: 'bld-wms', layout: { visibility: 'none' } });
-    map.addSource('dem', { type: 'raster', tileSize: 256, tiles: [wmsTiles('dem', 'sg:dem_colormap')] });
+    map.addSource('dem', { type: 'raster', tileSize: 256, tiles: [wmsTiles('dem_area', 'dem_simple')] });
     map.addLayer({ id: 'dem', type: 'raster', source: 'dem', layout: { visibility: 'none' } }, 'hex9');
   }
 
@@ -103,7 +111,7 @@ map.on('load', async () => {
 
 function svcPaint() {
   return { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 2.5, 16, 7],
-    'circle-color': ['case', ['==', ['get', 'in_area'], false], '#9ca3af', ['to-boolean', ['get', 'name']], '#0e7c86', '#d98e04'],
+    'circle-color': ['case', ['==', ['get', 'planning_area'], null], '#9ca3af', ['to-boolean', ['get', 'name']], '#0e7c86', '#d98e04'],
     'circle-stroke-color': '#fff', 'circle-stroke-width': 1 };
 }
 
@@ -130,7 +138,10 @@ function wireUi() {
   $('#svc').addEventListener('change', (e) => vis('svc', e.target.checked));
   $('#iso').addEventListener('change', (e) => vis('iso', e.target.checked));
   $('#buf').addEventListener('change', (e) => vis('buf', e.target.checked));
-  $('#dem').addEventListener('change', (e) => vis('dem', e.target.checked));
+  $('#dem').addEventListener('change', (e) => {
+    vis('dem', e.target.checked);
+    legend();
+  });
   document.querySelectorAll('input[name=bld]').forEach((el) => el.addEventListener('change', () => setBuildings(el.value)));
 }
 
@@ -140,7 +151,7 @@ async function setBuildings(mode) {
   const info = $('#bldInfo'); info.textContent = '';
   if (mode === 'wfs' && !wfsLoaded) {
     const url = `${GS}/${WS}/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=${WS}:buildings&outputFormat=application/json&srsName=EPSG:4326`;
-    info.textContent = 'Requesting every building in one WFS call…';
+    info.textContent = 'Requesting every building in one WFS call...';
     const t0 = performance.now();
     try {
       const gj = await (await fetch(url)).json();
@@ -154,44 +165,92 @@ async function setBuildings(mode) {
 
 function legend() {
   const t = THR[speed];
-  const cls = [['#1a8f5a', `< ${Math.round(t * 0.33)} m`], ['#9ccb5b', `${Math.round(t * 0.33)}–${Math.round(t * 0.66)} m`],
-    ['#f2d45c', `${Math.round(t * 0.66)}–${t} m`], ['#ee7b3d', `${t}–${Math.round(t * 1.5)} m  (beyond ${MIN} min)`], ['#b3261e', `> ${Math.round(t * 1.5)} m`]];
+  const cls = [['#1a8f5a', `< ${Math.round(t * 0.33)} m`], ['#9ccb5b', `${Math.round(t * 0.33)}-${Math.round(t * 0.66)} m`],
+    ['#f2d45c', `${Math.round(t * 0.66)}-${t} m`], ['#ee7b3d', `${t}-${Math.round(t * 1.5)} m (beyond ${MIN} min)`], ['#b3261e', `> ${Math.round(t * 1.5)} m`]];
+
+  const demLegend = $('#dem')?.checked
+    ? `<h2>Elevation (metres)</h2>
+       <div class="dem-gradient"></div>
+       <div class="dem-labels"><span>-42 m</span><span>0 m</span><span>25 m</span><span>50 m</span><span>75 m</span><span>100 m</span><span>114 m</span></div>`
+    : '';
+
   $('#legend').innerHTML = `<h2>Walking distance from hexagon centre to nearest service</h2>` +
     cls.map(([c, l]) => `<div><span class="sw" style="background:${c}"></span>${l}</div>`).join('') +
     `<h2>Services</h2><div><span class="sw" style="background:#0e7c86;border-radius:50%"></span>Named</div>
      <div><span class="sw" style="background:#d98e04;border-radius:50%"></span>No name tag in OSM</div>
      <div><span class="sw" style="background:#9ca3af;border-radius:50%"></span>Outside study area (still counts)</div>
      <div><span class="sw" style="background:rgba(14,124,134,.25);border-color:#0e7c86"></span>Walkable reach (network)</div>
-     <div><span class="sw" style="border:2px dashed #c9372c"></span>Straight-line buffer</div>`;
+     <div><span class="sw" style="border:2px dashed #c9372c"></span>Straight-line buffer</div>` +
+    demLegend;
 }
-
 function gapPanel() {
   const el = $('#gap');
   if (!stats?.q7_pixel) { el.innerHTML = '<p class="note">Run analysis/03_run_analysis.py to fill in the headline numbers.</p>'; return; }
   const net = speed === 'fast' ? stats.q8.beyond_network_pct_48 : stats.q8.beyond_network_pct_36;
-  const buf = stats.q7_pixel.beyond_buffer_pct;
+  const buf = speed === 'fast' ? stats.q7_pixel.beyond_buffer_pct : (stats.q7_pixel.beyond_buffer_pct_36 ?? stats.q7_pixel.beyond_buffer_pct);
   el.innerHTML = `<div class="big">${net.toFixed(1)}%</div>
-    <div style="font-size:.85rem;margin:4px 0 2px">of residents live more than ${MIN} minutes’ walk (${THR[speed]} m) from a service along the street network.</div>
+    <div style="font-size:.85rem;margin:4px 0 2px">of residents live more than ${MIN} minutes' walk (${THR[speed]} m) from a service along the street network.</div>
     <div class="row"><span>Street network</span><div class="bar"><i style="width:${Math.min(net, 100)}%;background:var(--gap)"></i></div><b>${net.toFixed(1)}%</b></div>
     <div class="row"><span>Straight line</span><div class="bar"><i style="width:${Math.min(buf, 100)}%;background:var(--amber)"></i></div><b>${buf.toFixed(1)}%</b></div>
-    <div class="note">A straight-line buffer (${THR.fast} m) misses rivers, expressways and rail lines.</div>`;
+    <div class="note">A straight-line buffer (${THR[speed]} m) misses rivers, expressways and rail lines.</div>`;
 }
+
 
 function popups() {
   map.on('click', 'svc', (e) => {
     const p = e.features[0].properties;
-    const name = p.name && p.name !== 'null' ? p.name : 'Unnamed service';
-    const link = p.osm_id ? `<a href="https://www.openstreetmap.org/${p.osm_id}" target="_blank" rel="noopener">${p.osm_id} on OSM</a>` : '';
-    new maplibregl.Popup().setLngLat(e.features[0].geometry.coordinates).setHTML(
-      `<b>${name}</b>Type: ${p.type ?? '–'}<br>${p.in_area === false || p.in_area === 'false' ? 'Outside the study area' : 'Inside the study area'}<br>${link}`).addTo(map);
+
+    const name = p.name && p.name !== 'null'
+      ? p.name
+      : 'Unnamed service';
+
+    const inside = p.planning_area !== null &&
+                   p.planning_area !== undefined &&
+                   p.planning_area !== '' &&
+                   p.planning_area !== 'null';
+
+    const details = [
+      `<b>${name}</b>`,
+      `Type: ${p.subcategory || 'Not specified'}`,
+      `Study area: ${inside ? p.planning_area : 'Outside the study area'}`,
+      p.address ? `Address: ${p.address}` : '',
+      p.postcode ? `Postcode: ${p.postcode}` : '',
+      p.phone ? `Phone: ${p.phone}` : '',
+      p.opening_hours ? `Opening hours: ${p.opening_hours}` : '',
+      p.website ? `<a href="${p.website}" target="_blank" rel="noopener">Website</a>` : '',
+      `Source: ${p.source || 'Not specified'}`
+    ].filter(Boolean);
+
+    new maplibregl.Popup()
+      .setLngLat(e.features[0].geometry.coordinates)
+      .setHTML(details.join('<br>'))
+      .addTo(map);
   });
-  for (const id of ['hex8', 'hex9']) map.on('click', id, (e) => {
-    const p = e.features[0].properties; if (+p.pop <= 0) return;
-    new maplibregl.Popup().setLngLat(e.lngLat).setHTML(
-      `<b>H3 ${p.h3}</b>Residents: ${Math.round(p.pop).toLocaleString()}<br>Walk to nearest service: ${Math.round(p.dist_m)} m<br>Straight line: ${Math.round(p.straight_m)} m<br>Beyond ${MIN} min at ${THR.fast} m: ${Math.round(p.pop_beyond_48)} residents<br>At ${THR.slow} m: ${Math.round(p.pop_beyond_36)} residents`).addTo(map);
-  });
+
+  for (const id of ['hex8', 'hex9']) {
+    map.on('click', id, (e) => {
+      const p = e.features[0].properties;
+      if (+p.pop <= 0) return;
+
+      new maplibregl.Popup().setLngLat(e.lngLat).setHTML(
+        `<b>H3 ${p.h3}</b><br>
+        Residents: ${Math.round(p.pop).toLocaleString()}<br>
+        Walk to nearest service: ${Math.round(p.dist_m)} m<br>
+        Straight line: ${Math.round(p.straight_m)} m<br>
+        Beyond ${MIN} min at ${THR.fast} m: ${Math.round(p.pop_beyond_48)} residents<br>
+        At ${THR.slow} m: ${Math.round(p.pop_beyond_36)} residents`
+      ).addTo(map);
+    });
+  }
+
   for (const id of ['svc', 'hex8', 'hex9']) {
-    map.on('mouseenter', id, () => (map.getCanvas().style.cursor = 'pointer'));
-    map.on('mouseleave', id, () => (map.getCanvas().style.cursor = ''));
+    map.on('mouseenter', id, () => {
+      map.getCanvas().style.cursor = 'pointer';
+    });
+    map.on('mouseleave', id, () => {
+      map.getCanvas().style.cursor = '';
+    });
   }
 }
+
+

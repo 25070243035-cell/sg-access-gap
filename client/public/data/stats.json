@@ -1,0 +1,113 @@
+{
+  "threshold_m": 1200.0,
+  "threshold_slow_m": 900.0,
+  "minutes": 15,
+  "speed_kmh": 4.8,
+  "slow_speed_kmh": 3.6,
+  "q6": {
+    "n": 30,
+    "different_nearest": 14,
+    "median_ratio": 1.545217940233886,
+    "max_ratio": 4.086381227977087,
+    "mean_ratio": 1.6882593787797324,
+    "worst_point_lonlat": [
+      103.84881797103735,
+      1.32144266615698
+    ]
+  },
+  "population_source": "WorldPop 100 m raster",
+  "total_population": 271880.02770519257,
+  "q7_pixel": {
+    "beyond_network_pct": 13.756801163573815,
+    "beyond_buffer_pct": 1.7641690316828325,
+    "n_pixels": 2891,
+    "beyond_buffer_pct_36": 5.6766742208728935
+  },
+  "q8": {
+    "beyond_network_pct_48": 13.756801163573815,
+    "beyond_network_pct_36": 29.31805388051312,
+    "points_lost": 15.561252716939304
+  },
+  "q7_h3": {
+    "8": {
+      "n_cells": 45,
+      "n_populated": 45,
+      "beyond_network_pct_cell_centre": 23.24144062341692,
+      "beyond_network_pct_cell_centre_36": 33.58935759068438,
+      "worst_cell_h3": "886520d915fffff",
+      "worst_cell_dist_m": 2585.7211549308036,
+      "worst_cell_pop": 3548.1847858428955,
+      "top5_cells_lost_when_slow": [
+        {
+          "h3": "886520d92bfffff",
+          "pop_lost_when_slow": 5650.1838455200195
+        },
+        {
+          "h3": "88652636cbfffff",
+          "pop_lost_when_slow": 3875.380058288574
+        },
+        {
+          "h3": "886520d907fffff",
+          "pop_lost_when_slow": 3464.751594543457
+        },
+        {
+          "h3": "88652636ddfffff",
+          "pop_lost_when_slow": 3327.6735706329346
+        },
+        {
+          "h3": "886520d939fffff",
+          "pop_lost_when_slow": 3159.8626804351807
+        }
+      ]
+    },
+    "9": {
+      "n_cells": 241,
+      "n_populated": 241,
+      "beyond_network_pct_cell_centre": 17.341291552339698,
+      "beyond_network_pct_cell_centre_36": 34.23551701834327,
+      "worst_cell_h3": "896520d9143ffff",
+      "worst_cell_dist_m": 2585.7211549308036,
+      "worst_cell_pop": 737.5459022521973,
+      "top5_cells_lost_when_slow": [
+        {
+          "h3": "896520d92a7ffff",
+          "pop_lost_when_slow": 1638.8790283203125
+        },
+        {
+          "h3": "896520d93d3ffff",
+          "pop_lost_when_slow": 1588.302993774414
+        },
+        {
+          "h3": "896520d906fffff",
+          "pop_lost_when_slow": 1460.8106079101562
+        },
+        {
+          "h3": "89652636cafffff",
+          "pop_lost_when_slow": 1414.8463592529297
+        },
+        {
+          "h3": "896520d92b7ffff",
+          "pop_lost_when_slow": 1348.7527465820312
+        }
+      ]
+    }
+  },
+  "q7_units": {
+    "scheme": "SUBZONE_N",
+    "n_units": 41,
+    "beyond_network_pct_unit_centre": 14.212392660370046
+  },
+  "isochrone_area_km2": 81.6315,
+  "buffer_area_km2": 135.3414191094752,
+  "bbox": [
+    103.8133564491775,
+    1.310556231107873,
+    103.8888719988695,
+    1.3679942230083093
+  ],
+  "center": [
+    103.8511142240235,
+    1.3392752270580912
+  ],
+  "n_services_in_area": 127
+}

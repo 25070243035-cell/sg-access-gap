@@ -28,3 +28,22 @@ input:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .maplibregl-popup-content{font:.85rem/1.4 var(--font);padding:10px 12px}
 .maplibregl-popup-content b{display:block;margin-bottom:2px}
 @media (max-width:760px){ body{flex-direction:column-reverse} #panel{width:100%;max-width:none;height:46%} #map{height:54%} }
+
+/* DEM elevation legend */
+.dem-gradient {
+  height: 14px;
+  border-radius: 4px;
+  margin: 8px 0 4px;
+  background: linear-gradient(to right,
+    #2166ac, #1a9850, #91cf60, #d9ef8b,
+    #fee08b, #fc8d59, #d73027, #ffffff);
+  border: 1px solid #888;
+}
+
+.dem-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--muted, #666);
+}
