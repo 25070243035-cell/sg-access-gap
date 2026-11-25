@@ -83,23 +83,151 @@ def straight_nearest(svc_ids, svc_xy, pts_xy):
     return d, np.asarray(svc_ids, dtype=object)[i]
 
 
-def service_isochrones(net, edges_gdf, svc_ids, svc_xy, thr_m, buffer_m=40):
-    """One walking-isochrone polygon per service: all street edges reachable within thr_m,
-    buffered by buffer_m (an edge-buffer isochrone; documented in S3)."""
+
+def service_isochrone_union(net, edges_gdf, svc_xy, thr_m, buffer_m=40):
+    """
+    Combined network accessibility approximation.
+
+    Uses multi-source Dijkstra to identify reachable streets,
+    rasterizes them at 10 m resolution, and expands the raster
+    by buffer_m using morphological dilation.
+
+    This is a raster approximation, not an exact vector buffer.
+    """
     import shapely
-    from shapely.geometry import Point
-    nodes, offs = net.snap(svc_xy)
+    from shapely.geometry import Point, shape
+    from rasterio.features import rasterize, shapes
+    from rasterio.transform import from_origin
+    from scipy.ndimage import binary_dilation
+
+    resolution = 10
+
+    # Snap healthcare facilities to the walking network
+    nodes, offsets = net.snap(svc_xy)
+
+    best_offsets = {}
+    for n, off in zip(nodes, offsets):
+        best_offsets[n] = min(
+            best_offsets.get(n, float("inf")),
+            float(off)
+        )
+
+    # Multi-source Dijkstra
+    net.U.add_node(SRC)
+
+    try:
+        for n, off in best_offsets.items():
+            net.U.add_edge(SRC, n, length=off)
+
+        reach = nx.single_source_dijkstra_path_length(
+            net.U,
+            SRC,
+            cutoff=thr_m,
+            weight="length"
+        )
+    finally:
+        net.U.remove_node(SRC)
+
+    reachable = set(reach.keys())
+    reachable.discard(SRC)
+
+    # Select reachable street segments, removing reverse duplicates
     eu = edges_gdf["u"].to_numpy()
     ev = edges_gdf["v"].to_numpy()
-    geoms = edges_gdf.geometry.values
-    out = []
-    for sid, n, off, xy in zip(svc_ids, nodes, offs, svc_xy):
-        reach = nx.single_source_dijkstra_path_length(net.U, n, cutoff=max(thr_m - off, 0), weight="length")
-        keys = np.fromiter(reach.keys(), dtype=eu.dtype)
-        m = np.isin(eu, keys) & np.isin(ev, keys)
-        parts = list(geoms[m]) + [Point(xy).buffer(1)]
-        out.append((sid, shapely.union_all(parts).buffer(buffer_m)))
-    return out
+
+    mask = (
+        np.isin(eu, list(reachable)) &
+        np.isin(ev, list(reachable)) &
+        (eu < ev)
+    )
+
+    selected = edges_gdf.loc[mask, "geometry"]
+
+    print("Unique reachable street edges:", len(selected), flush=True)
+
+    if selected.empty:
+        raise RuntimeError("No reachable street edges found.")
+
+    # Create raster extent with enough padding for the buffer
+    minx, miny, maxx, maxy = selected.total_bounds
+    pad = buffer_m + 2 * resolution
+
+    minx -= pad
+    miny -= pad
+    maxx += pad
+    maxy += pad
+
+    width = int(np.ceil((maxx - minx) / resolution))
+    height = int(np.ceil((maxy - miny) / resolution))
+
+    transform = from_origin(
+        minx,
+        maxy,
+        resolution,
+        resolution
+    )
+
+    print(
+        f"Rasterizing reachable streets: {width} x {height} cells",
+        flush=True
+    )
+
+    # Rasterize reachable streets and facility locations
+    geometries = (
+        (geom, 1) for geom in selected.values
+    )
+
+    raster = rasterize(
+        geometries,
+        out_shape=(height, width),
+        transform=transform,
+        fill=0,
+        all_touched=True,
+        dtype="uint8"
+    )
+
+    # Expand accessible area by the 40 m edge buffer
+    radius = int(np.ceil(buffer_m / resolution))
+
+    yy, xx = np.ogrid[-radius:radius + 1, -radius:radius + 1]
+
+    structure = (
+        xx**2 + yy**2 <= radius**2
+    )
+
+    expanded = binary_dilation(
+        raster.astype(bool),
+        structure=structure
+    )
+
+    print("Converting accessible raster to polygons...", flush=True)
+
+    # Polygonize the expanded raster
+    polygon_shapes = shapes(
+        expanded.astype("uint8"),
+        mask=expanded,
+        transform=transform
+    )
+
+    polygons = [
+        shape(geom)
+        for geom, value in polygon_shapes
+        if value == 1
+    ]
+
+    if not polygons:
+        raise RuntimeError("No accessibility polygons generated.")
+
+    result = shapely.union_all(polygons)
+
+    print(
+        "Combined network isochrone created.",
+        f"Resolution: {resolution} m",
+        f"Area: {result.area / 1e6:.3f} km²",
+        flush=True
+    )
+
+    return result
 
 
 def worst_ratio(df):

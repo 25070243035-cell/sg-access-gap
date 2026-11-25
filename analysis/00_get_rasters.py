@@ -17,16 +17,35 @@ def get(url, dest):
     with open(dest, "wb") as f:
         shutil.copyfileobj(r.raw, f)
 
+
 def clip(src_path, out_path, geom):
     with rasterio.open(src_path) as src:
-        arr, tr = rasterio.mask.mask(src, [mapping(geom)], crop=True, nodata=src.nodata if src.nodata is not None else -32768)
+        arr, tr = rasterio.mask.mask(
+            src,
+            [mapping(geom)],
+            crop=True,
+            nodata=src.nodata if src.nodata is not None else -32768
+        )
+
         meta = src.meta.copy()
-        meta.update(height=arr.shape[1], width=arr.shape[2], transform=tr, compress="deflate")
+
+        # Save the cropped raster as GeoTIFF, not SRTMHGT
+        meta.update(
+            driver="GTiff",
+            height=arr.shape[1],
+            width=arr.shape[2],
+            transform=tr,
+            compress="deflate"
+        )
+
         if meta.get("nodata") is None:
             meta["nodata"] = -32768
+
         with rasterio.open(out_path, "w", **meta) as dst:
             dst.write(arr)
+
     print("wrote", out_path)
+
 
 # --- DEM: public SRTM tile on AWS (no login). Tile N01E103 covers lon 103-104, lat 1-2.
 lon, lat = area.union_all().centroid.x, area.union_all().centroid.y
