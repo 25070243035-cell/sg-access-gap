@@ -8,3 +8,22 @@ __pycache__/
 client/node_modules/
 client/dist/
 .venv/
+# Temporary cache files
+cache/
+
+# Temporary GeoServer diagnostic images
+/buildings_test.png
+/custom_check.png
+/custom_tile.png
+/default_check.png
+/default_tile.png
+/dem_simple_test.png
+/dem_styled_test.png
+/dem_test.png
+/dem_test_1.png
+/dem_test_2.png
+/docker ss.png
+
+# Private local diagnostic notes
+/chatgpt.txt
+/docker error.txt
