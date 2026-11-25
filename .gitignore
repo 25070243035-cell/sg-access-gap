@@ -27,3 +27,6 @@ cache/
 # Private local diagnostic notes
 /chatgpt.txt
 /docker error.txt
+
+# Local database backup files
+*.dump

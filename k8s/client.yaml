@@ -1,4 +1,4 @@
-﻿apiVersion: apps/v1
+apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: client
@@ -14,13 +14,10 @@ spec:
     spec:
       containers:
         - name: client
-          image: nginx:1.27-alpine
+          image: sg-access-client:1.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80
-          volumeMounts:
-            - name: client-data
-              mountPath: /usr/share/nginx/html
           readinessProbe:
             httpGet:
               path: /
@@ -32,10 +29,6 @@ spec:
               cpu: 10m
             limits:
               memory: 128Mi
-      volumes:
-        - name: client-data
-          persistentVolumeClaim:
-            claimName: client-data
 ---
 apiVersion: v1
 kind: Service
