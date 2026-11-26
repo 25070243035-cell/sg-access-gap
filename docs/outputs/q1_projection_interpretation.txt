@@ -1,0 +1,32 @@
+﻿Q1 - AREA CALCULATION AND PROJECTION DISTORTION
+Date: 2026-11-26
+
+Study area centroid latitude: 1.3387851499 degrees
+
+AREA MEASUREMENTS
+EPSG:4326 planar area:       0.0020117613 square degrees
+Geography area:              24,756,335.0249 m2
+UTM 48N area (EPSG:32648):   24,746,646.3136 m2
+Web Mercator (EPSG:3857):    24,936,611.7683 m2
+
+PROJECTION COMPARISON
+Web Mercator / Geography:    1.0072820449
+UTM / Geography:             0.9996086371
+Web Mercator / UTM:          1.0076764121
+
+THEORETICAL DISTORTION
+Spherical approximation:    1.0005461785
+Ellipsoidal factor:           1.0072819943
+
+CONCLUSION
+The measured Web Mercator/geography ratio closely matches the
+ellipsoidal theoretical area distortion factor.
+
+The earlier spherical approximation was not suitable for direct
+comparison with the ellipsoidal geography area.
+
+The remaining difference between Web Mercator and UTM also
+reflects the projection scale characteristics of UTM.
+
+The original Q1 measurements are retained. The diagnostic SQL
+and output are saved separately for reproducibility.

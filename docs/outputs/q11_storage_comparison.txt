@@ -1,0 +1,43 @@
+﻿Q11 - KUBERNETES STORAGE PERSISTENCE COMPARISON
+Date: 2026-11-26
+
+1. PERSISTENT VOLUME CLAIM (PVC)
+Storage: data-postgis-0
+Status: Bound
+Capacity: 1Gi
+Workload: PostGIS StatefulSet
+
+Test:
+- Recorded baseline database counts.
+- Deleted PostGIS pod.
+- StatefulSet recreated the pod.
+- Verified database counts after recovery.
+
+Before restart:
+services = 577
+buildings = 52612
+
+After restart:
+services = 577
+buildings = 52612
+
+Result: Database data persisted after pod recreation.
+
+2. EMPTYDIR STORAGE
+
+Test:
+- Created temporary emptyDir deployment.
+- Wrote test data.
+- Deleted its pod.
+- Allowed Kubernetes to recreate the pod.
+- Checked for the original test data.
+
+Result: Original data was lost after pod recreation.
+
+3. CONCLUSION
+
+PVC provides persistent storage across pod recreation.
+emptyDir provides temporary storage tied to the pod lifecycle.
+
+The original PostGIS PVC was retained.
+The temporary emptyDir deployment was deleted.

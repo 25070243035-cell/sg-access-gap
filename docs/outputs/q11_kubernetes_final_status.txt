@@ -1,0 +1,10 @@
+﻿NAME                       READY   AGE   CONTAINERS   IMAGES
+statefulset.apps/postgis   1/1     9h    postgis      postgis/postgis:16-3.4
+
+NAME                          READY   STATUS    RESTARTS      AGE   IP           NODE                     NOMINATED NODE   READINESS GATES
+pod/client-66bcf84c8d-n2b5k   1/1     Running   1 (37m ago)   9h    10.244.0.3   sgaccess-control-plane   <none>           <none>
+pod/client-66bcf84c8d-psrs4   1/1     Running   1 (37m ago)   9h    10.244.0.6   sgaccess-control-plane   <none>           <none>
+pod/postgis-0                 1/1     Running   0             89s   10.244.0.8   sgaccess-control-plane   <none>           <none>
+
+NAME                                   STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE   VOLUMEMODE
+persistentvolumeclaim/data-postgis-0   Bound    pvc-7bde7bd7-e32e-4d50-8cdc-280ea30f566e   1Gi        RWO            standard       <unset>                 9h    Filesystem

@@ -1,0 +1,26 @@
+HTTP/1.1 206 Partial Content
+Connection: keep-alive
+Content-Length: 16384
+Server: GitHub.com
+Content-Type: application/octet-stream
+Last-Modified: Wed, 25 Nov 2026 19:59:30 GMT
+Access-Control-Allow-Origin: *
+Strict-Transport-Security: max-age=31556952
+ETag: "6b073e22-abd7cf"
+expires: Thu, 26 Nov 2026 05:30:29 GMT
+Cache-Control: max-age=600
+x-proxy-cache: MISS
+X-GitHub-Request-Id: 51EE:2BB54D:9F2F7:B229B:6B07C19D
+x-github-edge-region: centralindia
+Accept-Ranges: bytes
+Age: 336
+Content-Range: bytes 0-16383/11261903
+Date: Thu, 26 Nov 2026 05:26:05 GMT
+Via: 1.1 varnish
+X-Served-By: cache-bom-vanm7210089-BOM
+X-Cache: HIT
+X-Cache-Hits: 0
+X-Timer: S1795670765.222556,VS0,VE1
+Vary: Accept-Encoding
+X-Fastly-Request-ID: 3257ef21c1c46dd4abaae97869dbd676e84a2631
+
